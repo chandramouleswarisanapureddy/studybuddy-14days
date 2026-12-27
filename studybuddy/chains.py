@@ -5,12 +5,9 @@ from langchain_core.runnables import RunnableLambda
 from studybuddy.llm import get_llm
 
 
-def main():
-    print("\n===== STUDYBUDDY DAY 4 =====\n")
-
+def build_study_chain():
     llm = get_llm()
 
-    # Step 1: Explain the topic
     explain = ChatPromptTemplate.from_messages([
         ("system", "You explain topics to a college learner in under 120 words."),
         ("human", "Explain {topic}.")
@@ -18,7 +15,6 @@ def main():
 
     explain_chain = explain | llm | StrOutputParser()
 
-    # Step 2: Convert explanation into revision points
     points = ChatPromptTemplate.from_template(
         "Turn this explanation into exactly 3 short, numbered revision points. "
         "Give only the three points:\n\n{text}"
@@ -32,7 +28,14 @@ def main():
         | StrOutputParser()
     )
 
-    # Run on three topics using batch
+    return study_chain
+
+
+def main():
+    print("\n===== STUDYBUDDY DAY 4 =====\n")
+
+    study_chain = build_study_chain()
+
     topics = [
         {"topic": "tokens"},
         {"topic": "temperature"},
