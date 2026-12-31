@@ -3,6 +3,9 @@ import streamlit as st
 from studybuddy.chat import chat
 from studybuddy.chains import build_study_chain
 from studybuddy.day05_chains import make_flashcards
+from studybuddy.rag import build_rag_chain
+from studybuddy.loaders import load_all
+from studybuddy.kb import build_index, get_retriever
 
 st.set_page_config(page_title="StudyBuddy", page_icon="🎓")
 
@@ -54,6 +57,43 @@ if "flashcards" in st.session_state:
         with st.expander(f"Flashcard {index}: {card.question}"):
             st.write(card.answer)
 
+# Ask my notes - RAG feature
+st.divider()
+st.subheader("📚 Ask My Notes")
+
+question = st.text_input(
+    "Ask a question from your study documents",
+    placeholder="Example: What is the goal of the Excel course?"
+)
+
+if st.button("Ask My Notes", use_container_width=True):
+    if question.strip():
+        try:
+            with st.spinner("Searching your notes and preparing an answer..."):
+                rag_chain = build_rag_chain()
+                answer = rag_chain.invoke(question)
+
+                docs = load_all("data")
+                store = build_index(docs)
+                retriever = get_retriever(store, k=4)
+                source_docs = retriever.invoke(question)
+
+            st.subheader("💡 Answer")
+            st.write(answer)
+
+            with st.expander("📄 View Sources"):
+                for index, doc in enumerate(source_docs, 1):
+                    st.write(f"**Source {index}:** {doc.metadata.get('source', 'Unknown')}")
+                    st.write(f"**Page:** {doc.metadata.get('page', '-')}")
+                    st.write(doc.page_content[:500])
+                    st.divider()
+
+        except Exception as error:
+            st.error(f"RAG failed: {error}")
+    else:
+        st.warning("Please enter a question.")
+
+# Normal chatbot
 st.divider()
 st.subheader("💬 Chat with StudyBuddy")
 
